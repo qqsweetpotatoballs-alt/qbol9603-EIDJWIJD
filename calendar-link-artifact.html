@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>我的月曆</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+    background: #f5f6f9;
+    color: #20242c;
+  }
+  .card {
+    background: #fff;
+    border: 1px solid #e4e6ec;
+    border-radius: 16px;
+    padding: 40px 44px;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(20,24,40,.06);
+  }
+  .icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 19px;
+    margin: 0 0 8px;
+  }
+  p {
+    font-size: 13px;
+    color: #7a8394;
+    line-height: 1.6;
+    margin: 0 0 26px;
+  }
+  a.btn {
+    display: inline-block;
+    background: #4f6df5;
+    color: #fff;
+    text-decoration: none;
+    font-size: 14.5px;
+    font-weight: 700;
+    padding: 12px 28px;
+    border-radius: 10px;
+    transition: background .12s, transform .08s;
+  }
+  a.btn:hover { background: #3d59e0; }
+  a.btn:active { transform: scale(0.97); }
+  .url {
+    margin-top: 18px;
+    font-size: 10.5px;
+    color: #b6bac4;
+    word-break: break-all;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">📅</div>
+    <h1>我的月曆</h1>
+    <p>點下方按鈕，在瀏覽器開啟你的獨立網頁版月曆（跟 iPhone 上那個是同一份，資料透過 Firebase 即時同步）。</p>
+    <a class="btn" href="https://qqsweetpotatoballs-alt.github.io/qbol9603-EIDJWIJD/" target="_blank" rel="noopener">開啟月曆 →</a>
+    <div class="url">https://qqsweetpotatoballs-alt.github.io/qbol9603-EIDJWIJD/</div>
+  </div>
+</body>
+</html>

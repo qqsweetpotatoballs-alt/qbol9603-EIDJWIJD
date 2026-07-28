@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Calendar Dashboard",
+  "schemaVersion": 1,
+  "description": "月曆儀表板：不再依賴 Google Sheet，改為透過 Firebase 雲端資料庫（純 REST fetch，無外部 SDK）跟同一份行事曆的獨立網頁版（部署在 GitHub Pages、供 iPhone 使用）雙向同步。任一邊新增／編輯／刪除事項，另一邊在下次同步輪詢或按下「同步」按鈕後會看到最新結果。",
+  "mcpTools": [],
+  "mcpServerNames": []
+}
+</script>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>月曆儀表板</title>
+<style>
+  :root {
+    color-scheme: light;
+    --accent: #4f6df5;
+    --accent-soft: #eef1ff;
+    --past-bg: #fdf2f2;
+    --past-border: #f4c2c2;
+    --past-text: #b13b3b;
+    --ink: #20242c;
+    --muted: #7a8394;
+    --line: #e4e6ec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 22px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Segoe UI", sans-serif;
+    background: #f5f6f9;
+    color: var(--ink);
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .title-row { display: flex; align-items: center; gap: 8px; position: relative; }
+  .nav-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 9px;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+    cursor: pointer;
+    color: #4b5566;
+    transition: background .12s, transform .08s;
+  }
+  .nav-btn:hover { background: #eef0f5; }
+  .nav-btn:active { transform: scale(0.94); }
+  .nav-btn.small { width: 26px; height: 26px; font-size: 13px; border-radius: 7px; }
+  .month-title {
+    font-size: 21px;
+    font-weight: 800;
+    min-width: 150px;
+    text-align: center;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 4px 10px;
+    letter-spacing: .3px;
+  }
+  .month-title:hover { background: var(--accent-soft); }
+
+  .month-popover {
+    position: absolute;
+    top: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(20,24,40,.14);
+    padding: 12px;
+    z-index: 20;
+    width: 240px;
+  }
+  .popover-year-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .popover-month-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .pop-month-btn {
+    border: 1px solid var(--line);
+    background: #fafbfd;
+    border-radius: 8px;
+    padding: 8px 0;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: #3a4150;
+    position: relative;
+  }
+  .pop-month-btn:hover { background: var(--accent-soft); }
+  .pop-month-btn.current { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .pop-month-btn .dot { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: #34c77b; }
+  .pop-month-btn.current .dot { background: #fff; }
+
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .icon-btn, .today-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 9px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: #4b5566;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background .12s;
+  }
+  .icon-btn:hover, .today-btn:hover { background: #eef0f5; }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #c7cbd4; flex-shrink: 0; }
+  .status-dot.ok { background: #34c77b; }
+  .status-dot.err { background: #e2a13c; }
+  .status-dot.loading { background: #9aa2b1; animation: pulse 1.1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  .stat-chip {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 11.5px;
+    color: #4b5566;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 11px; height: 11px; border-radius: 4px; display: inline-block; border: 1px solid var(--line); }
+  .swatch.red { background: var(--past-bg); border-color: var(--past-border); }
+  .swatch.white { background: #ffffff; border-color: var(--line); }
+
+  .weekday-row {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .weekday-row div {
+    text-align: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 2px 0;
+  }
+  .weekday-row div.weekend { color: #c2664f; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    transition: opacity .13s ease;
+  }
+  .grid.fading { opacity: 0; }
+
+  .cell {
+    min-height: 116px;
+    border-radius: 12px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 1px 2px rgba(20,24,40,.03);
+    transition: box-shadow .12s, border-color .12s;
+  }
+  .cell.empty { background: transparent; border: none; box-shadow: none; }
+  .cell.editable:hover { box-shadow: 0 4px 14px rgba(20,24,40,.08); border-color: #d3d8e3; }
+  .cell.past { background: var(--past-bg); border-color: var(--past-border); }
+  .cell.today { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+
+  .day-num {
+    font-size: 12px;
+    font-weight: 800;
+    color: #3a4150;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .cell.past .day-num { color: var(--past-text); }
+  .cell.weekend .day-num { color: #c2664f; }
+  .today-pill {
+    background: var(--accent);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  .items { display: flex; flex-direction: column; gap: 3px; flex: 1; overflow-y: auto; max-height: 148px; }
+  .item {
+    font-size: 10.8px;
+    line-height: 1.35;
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 3px 5px;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    word-break: break-word;
+    cursor: text;
+  }
+  .item .txt { flex: 1; white-space: pre-wrap; }
+  .item .del {
+    cursor: pointer;
+    color: #b6bac4;
+    font-size: 12px;
+    line-height: 1;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity .1s;
+  }
+  .item:hover .del { opacity: 1; }
+  .item .del:hover { color: #dc2626; }
+  .item .edit-input {
+    width: 100%;
+    font-size: 10.8px;
+    border: none;
+    background: transparent;
+    outline: none;
+    font-family: inherit;
+    padding: 0;
+  }
+
+  .add-row { margin-top: auto; }
+  .add-btn {
+    font-size: 10.5px;
+    color: #9aa2b1;
+    background: none;
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    width: 100%;
+    padding: 3px 0;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .12s, background .12s, color .12s;
+  }
+  .cell:hover .add-btn, .add-btn:focus { opacity: 1; }
+  .add-btn:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .add-input {
+    width: 100%;
+    font-size: 10.8px;
+    padding: 3px 5px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    outline: none;
+  }
+
+  .foot-note {
+    margin-top: 18px;
+    font-size: 11px;
+    color: #a7adba;
+    line-height: 1.6;
+  }
+
+  #toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #20242c;
+    color: #fff;
+    font-size: 12.5px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+    z-index: 50;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 640px) {
+    body { padding: 14px; }
+    .cell { min-height: 84px; padding: 6px; }
+    .items { max-height: 90px; }
+    .weekday-row div, .day-num { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="title-row">
+      <button class="nav-btn" id="prevBtn" title="上個月">‹</button>
+      <button class="month-title" id="monthTitle" type="button">--</button>
+      <button class="nav-btn" id="nextBtn" title="下個月">›</button>
+      <div class="month-popover" id="monthPopover" style="display:none;">
+        <div class="popover-year-row">
+          <button class="nav-btn small" id="popYearPrev">‹</button>
+          <span id="popYearLabel">----</span>
+          <button class="nav-btn small" id="popYearNext">›</button>
+        </div>
+        <div class="popover-month-grid" id="popMonthGrid"></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="today-btn" id="todayBtn">回到本月</button>
+      <button class="icon-btn" id="syncBtn" title="立即向雲端同步">🔄 同步</button>
+      <button class="icon-btn" id="exportBtn" title="把所有事項匯出成 JSON 檔備份">匯出備份</button>
+      <button class="icon-btn" id="importBtn" title="從備份 JSON 檔還原">匯入備份</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none;">
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <span class="status-dot loading" id="statusDot"></span>
+    <span id="statusText">正在連線…</span>
+    <span class="stat-chip" id="statChip1"></span>
+    <span class="stat-chip" id="statChip2"></span>
+  </div>
+
+  <div class="legend">
+    <span><span class="swatch red"></span>已過去的日期（顏色僅供參考，仍可編輯）</span>
+    <span><span class="swatch white"></span>今天或未來</span>
+  </div>
+
+  <div class="weekday-row">
+    <div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="weekend">六</div><div class="weekend">日</div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="foot-note">
+    這份行事曆會透過 Firebase 雲端資料庫，跟你 iPhone 上的獨立網頁版月曆雙向同步：兩邊誰新增／編輯／刪除事項，重新整理（或等待自動同步）後都會看到。若尚未設定 Firebase（見程式碼內 __FIREBASE_API_KEY__ / __FIREBASE_PROJECT_ID__），會先以本機資料運作，並可用「匯出備份」保留一份 JSON 檔。
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  // ======== Firebase 設定（請依教學步驟填入你自己的值，需與 iPhone 網頁版完全一致）========
+  const FIREBASE_API_KEY = 'AIzaSyAsY6WdQW0FdetGcz15LOCcF2pcdR8asTo';
+  const FIREBASE_PROJECT_ID = 'qbol-calendar';
+  const DOC_PATH = 'calendarApp/sharedData';
+  // ==================================================================================
+
+  const FIREBASE_CONFIGURED = FIREBASE_API_KEY.indexOf('__') !== 0 && FIREBASE_PROJECT_ID.indexOf('__') !== 0;
+
+  const LOCAL_CACHE_KEY = 'standaloneCalendarData_v1';
+  const AUTH_CACHE_KEY = 'standaloneCalendarAuth_v1';
+  const POLL_MS = 20000;
+
+  const todayD = new Date();
+  const today = { y: todayD.getFullYear(), m: todayD.getMonth() + 1, d: todayD.getDate() };
+
+  let view = { y: today.y, m: today.m };
+  let popYear = today.y;
+  let store = {};
+  let lastSeenUpdatedAt = 0;
+  let pushTimer = null;
+
+  function loadLocalCache() {
+    try { return JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+  function saveLocalCache(obj) { localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(obj)); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._h);
+    showToast._h = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function setStatus(kind, text) {
+    const dot = document.getElementById('statusDot');
+    dot.className = 'status-dot ' + kind;
+    document.getElementById('statusText').textContent = text;
+  }
+
+  function loadAuthCache() {
+    try { return JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || 'null'); }
+    catch (e) { return null; }
+  }
+  function saveAuthCache(obj) { localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(obj)); }
+
+  async function ensureAuthToken() {
+    const now = Date.now();
+    const cached = loadAuthCache();
+    if (cached && cached.expiresAt > now + 60000) return cached.idToken;
+    if (cached && cached.refreshToken) {
+      const res = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FIREBASE_API_KEY, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(cached.refreshToken)
+      });
+      const j = await res.json();
+      if (res.ok && j.id_token) {
+        const obj = { idToken: j.id_token, refreshToken: j.refresh_token, expiresAt: now + parseInt(j.expires_in, 10) * 1000 };
+        saveAuthCache(obj);
+        return obj.idToken;
+      }
+    }
+    const res2 = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FIREBASE_API_KEY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ returnSecureToken: true })
+    });
+    const j2 = await res2.json();
+    if (!res2.ok || !j2.idToken) throw new Error('匿名登入失敗：' + (j2.error && j2.error.message ? j2.error.message : ('HTTP ' + res2.status)));
+    const obj2 = { idToken: j2.idToken, refreshToken: j2.refreshToken, expiresAt: now + parseInt(j2.expiresIn, 10) * 1000 };
+    saveAuthCache(obj2);
+    return obj2.idToken;
+  }
+
+  async function fetchRemote() {
+    const token = await ensureAuthToken();
+    const url = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/' + DOC_PATH;
+    const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+    if (res.status === 404) return { data: {}, updatedAt: 0 };
+    if (!res.ok) throw new Error('讀取失敗 HTTP ' + res.status);
+    const j = await res.json();
+    const payload = j.fields && j.fields.payload && j.fields.payload.stringValue;
+    const updatedAtRaw = j.fields && j.fields.updatedAt && j.fields.updatedAt.integerValue;
+    return { data: payload ? JSON.parse(payload) : {}, updatedAt: updatedAtRaw ? parseInt(updatedAtRaw, 10) : 0 };
+  }
+
+  async function pushRemote(dataObj) {
+    const token = await ensureAuthToken();
+    const url = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJECT_ID + '/databases/(default)/documents/' + DOC_PATH
+      + '?updateMask.fieldPaths=payload&updateMask.fieldPaths=updatedAt';
+    const stamp = Date.now();
+    const res = await fetch(url, {
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { payload: { stringValue: JSON.stringify(dataObj) }, updatedAt: { integerValue: String(stamp) } } })
+    });
+    if (!res.ok) throw new Error('寫入失敗 HTTP ' + res.status);
+    return stamp;
+  }
+
+  async function syncFromRemote(showLoading) {
+    if (!FIREBASE_CONFIGURED) {
+      setStatus('err', '尚未設定 Firebase，僅使用本機資料');
+      return;
+    }
+    if (showLoading) setStatus('loading', '正在同步…');
+    try {
+      const { data, updatedAt } = await fetchRemote();
+      if (updatedAt >= lastSeenUpdatedAt) {
+        lastSeenUpdatedAt = updatedAt;
+        store = data;
+        saveLocalCache(store);
+        render();
+      }
+      setStatus('ok', '已同步');
+    } catch (e) {
+      setStatus('err', '同步失敗（' + e.message + '），暫用本機資料');
+    }
+  }
+
+  function schedulePush() {
+    saveLocalCache(store);
+    if (!FIREBASE_CONFIGURED) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(async () => {
+      setStatus('loading', '正在儲存…');
+      try {
+        lastSeenUpdatedAt = await pushRemote(store);
+        setStatus('ok', '已同步');
+      } catch (e) {
+        setStatus('err', '儲存失敗（' + e.message + '）');
+      }
+    }, 500);
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function dateKey(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
+  function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+  function mondayIndex(y, m, d) { const jsDay = new Date(y, m - 1, d).getDay(); return (jsDay + 6) % 7; }
+  function isPast(y, m, d) {
+    if (y !== today.y) return y < today.y;
+    if (m !== today.m) return m < today.m;
+    return d < today.d;
+  }
+  function isToday(y, m, d) { return y === today.y && m === today.m && d === today.d; }
+
+  const PALETTE = ['#4f6df5', '#a855f7', '#f97316', '#22c55e', '#e2497e', '#06b6d4', '#eab308', '#8b5cf6'];
+  const categoryColorMap = {};
+  let nextColorIdx = 0;
+  function colorForText(text) {
+    const m = text.match(/^(\p{Extended_Pictographic}️?)/u);
+    const key = m ? m[1] : '__default__';
+    if (!(key in categoryColorMap)) {
+      categoryColorMap[key] = key === '__default__' ? '#c7cbd4' : PALETTE[nextColorIdx++ % PALETTE.length];
+    }
+    return categoryColorMap[key];
+  }
+
+  function monthHasEvents(y, m) {
+    const total = daysInMonth(y, m);
+    for (let d = 1; d <= total; d++) {
+      const arr = store[dateKey(y, m, d)];
+      if (arr && arr.length) return true;
+    }
+    return false;
+  }
+  function renderPopover() {
+    document.getElementById('popYearLabel').textContent = popYear + ' 年';
+    const gridEl = document.getElementById('popMonthGrid');
+    gridEl.innerHTML = '';
+    for (let mm = 1; mm <= 12; mm++) {
+      const btn = document.createElement('button');
+      btn.className = 'pop-month-btn' + (popYear === view.y && mm === view.m ? ' current' : '');
+      btn.textContent = mm + '月';
+      if (monthHasEvents(popYear, mm)) {
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        btn.appendChild(dot);
+      }
+      btn.addEventListener('click', () => { view = { y: popYear, m: mm }; closePopover(); render(); });
+      gridEl.appendChild(btn);
+    }
+  }
+  function openPopover() { popYear = view.y; renderPopover(); document.getElementById('monthPopover').style.display = 'block'; }
+  function closePopover() { document.getElementById('monthPopover').style.display = 'none'; }
+
+  function render() {
+    document.getElementById('monthTitle').textContent = view.y + ' 年 ' + view.m + ' 月';
+
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+
+    const total = daysInMonth(view.y, view.m);
+    const leadBlanks = mondayIndex(view.y, view.m, 1);
+
+    for (let i = 0; i < leadBlanks; i++) {
+      const blank = document.createElement('div');
+      blank.className = 'cell empty';
+      grid.appendChild(blank);
+    }
+
+    let totalItems = 0, pastDays = 0, futureDays = 0;
+
+    for (let d = 1; d <= total; d++) {
+      const key = dateKey(view.y, view.m, d);
+      const past = isPast(view.y, view.m, d);
+      const weekendCol = mondayIndex(view.y, view.m, d) >= 5;
+      if (past) pastDays++; else futureDays++;
+
+      const cell = document.createElement('div');
+      cell.className = 'cell editable' + (past ? ' past' : '') + (isToday(view.y, view.m, d) ? ' today' : '') + (weekendCol && !past ? ' weekend' : '');
+
+      const dayNum = document.createElement('div');
+      dayNum.className = 'day-num';
+      dayNum.innerHTML = '<span>' + d + '</span>' + (isToday(view.y, view.m, d) ? '<span class="today-pill">今天</span>' : '');
+      cell.appendChild(dayNum);
+
+      const itemsWrap = document.createElement('div');
+      itemsWrap.className = 'items';
+
+      const dayItems = store[key] || [];
+      dayItems.forEach(entry => {
+        totalItems++;
+        const it = document.createElement('div');
+        it.className = 'item';
+        it.style.borderLeftColor = colorForText(entry.text);
+
+        const txt = document.createElement('span');
+        txt.className = 'txt';
+        txt.textContent = entry.text;
+        txt.title = '點一下可編輯';
+
+        const del = document.createElement('span');
+        del.className = 'del';
+        del.title = '刪除';
+        del.textContent = '×';
+        del.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          store[key] = (store[key] || []).filter(x => x.id !== entry.id);
+          if (!store[key].length) delete store[key];
+          schedulePush();
+          render();
+        });
+
+        function startEdit() {
+          it.innerHTML = '';
+          const input = document.createElement('input');
+          input.className = 'edit-input';
+          input.value = entry.text;
+          it.appendChild(input);
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+
+          let done = false;
+          function commit() {
+            if (done) return;
+            done = true;
+            const val = input.value.trim();
+            const arr = store[key] || [];
+            const idx = arr.findIndex(x => x.id === entry.id);
+            if (idx !== -1) {
+              if (val) arr[idx].text = val; else arr.splice(idx, 1);
+              if (arr.length) store[key] = arr; else delete store[key];
+              schedulePush();
+            }
+            render();
+          }
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); commit(); }
+            if (e.key === 'Escape') { done = true; render(); }
+          });
+          input.addEventListener('blur', () => commit());
+        }
+        txt.addEventListener('click', (ev) => { ev.stopPropagation(); startEdit(); });
+
+        it.appendChild(txt);
+        it.appendChild(del);
+        itemsWrap.appendChild(it);
+      });
+
+      cell.appendChild(itemsWrap);
+
+      function startAdd(addRow) {
+        addRow.innerHTML = '';
+        const input = document.createElement('input');
+        input.className = 'add-input';
+        input.placeholder = '輸入事項後按 Enter';
+        addRow.appendChild(input);
+        input.focus();
+
+        let done = false;
+        function commit() {
+          if (done) return;
+          done = true;
+          const val = input.value.trim();
+          if (val) {
+            if (!store[key]) store[key] = [];
+            store[key].push({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), text: val });
+            schedulePush();
+          }
+          render();
+        }
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commit(); }
+          if (e.key === 'Escape') { done = true; render(); }
+        });
+        input.addEventListener('blur', () => commit());
+      }
+
+      const addRow = document.createElement('div');
+      addRow.className = 'add-row';
+      const btn = document.createElement('button');
+      btn.className = 'add-btn';
+      btn.textContent = '＋ 新增事項';
+      btn.addEventListener('click', (ev) => { ev.stopPropagation(); startAdd(addRow); });
+      addRow.appendChild(btn);
+      cell.appendChild(addRow);
+      cell.addEventListener('click', (ev) => {
+        if (ev.target === cell || ev.target === itemsWrap) startAdd(addRow);
+      });
+
+      grid.appendChild(cell);
+    }
+
+    document.getElementById('statChip1').textContent = '本月 ' + totalItems + ' 筆事項';
+    document.getElementById('statChip2').textContent = '已過 ' + pastDays + ' 天・剩 ' + futureDays + ' 天';
+  }
+
+  function animateAndRender() {
+    const grid = document.getElementById('grid');
+    grid.classList.add('fading');
+    setTimeout(() => { render(); grid.classList.remove('fading'); }, 90);
+  }
+  function shiftMonth(delta) {
+    let m = view.m + delta, y = view.y;
+    if (m > 12) { m = 1; y++; }
+    if (m < 1) { m = 12; y--; }
+    view = { y, m };
+    animateAndRender();
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => shiftMonth(-1));
+  document.getElementById('nextBtn').addEventListener('click', () => shiftMonth(1));
+  document.getElementById('todayBtn').addEventListener('click', () => { view = { y: today.y, m: today.m }; animateAndRender(); });
+  document.getElementById('syncBtn').addEventListener('click', () => syncFromRemote(true));
+
+  document.getElementById('monthTitle').addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const pop = document.getElementById('monthPopover');
+    if (pop.style.display === 'block') closePopover(); else openPopover();
+  });
+  document.getElementById('popYearPrev').addEventListener('click', () => { popYear--; renderPopover(); });
+  document.getElementById('popYearNext').addEventListener('click', () => { popYear++; renderPopover(); });
+  document.addEventListener('click', (ev) => {
+    const pop = document.getElementById('monthPopover');
+    if (pop.style.display === 'block' && !pop.contains(ev.target) && ev.target.id !== 'monthTitle') closePopover();
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    const tag = (ev.target && ev.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (ev.key === 'ArrowLeft') shiftMonth(-1);
+    if (ev.key === 'ArrowRight') shiftMonth(1);
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = today.y + pad2(today.m) + pad2(today.d);
+    a.href = url; a.download = 'calendar-backup-' + stamp + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    showToast('已下載備份檔');
+  });
+  document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change', (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const incoming = JSON.parse(reader.result);
+        if (typeof incoming !== 'object' || incoming === null) throw new Error('格式錯誤');
+        store = Object.assign({}, store, incoming);
+        schedulePush();
+        render();
+        showToast('已匯入備份（與現有資料合併）');
+      } catch (e) {
+        showToast('匯入失敗：檔案格式不正確');
+      }
+      ev.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  store = loadLocalCache();
+  render();
+  syncFromRemote(true);
+  if (FIREBASE_CONFIGURED) {
+    setInterval(() => syncFromRemote(false), POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncFromRemote(false); });
+    window.addEventListener('focus', () => syncFromRemote(false));
+  }
+})();
+</script>
+</body>
+</html>
