@@ -321,49 +321,66 @@
 <div id="pwGate" style="position:fixed;inset:0;background:#f3f4f9;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:16px;padding:34px 32px;max-width:320px;width:100%;box-shadow:0 10px 30px rgba(20,24,40,.12);text-align:center;box-sizing:border-box;">
     <div style="font-size:32px;margin-bottom:10px;">🔒</div>
-    <div style="font-size:15px;font-weight:700;margin-bottom:16px;color:#20242c;">請輸入密碼</div>
-    <input type="password" id="pwInput" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid #e4e6ec;border-radius:9px;font-size:14px;outline:none;margin-bottom:10px;box-sizing:border-box;">
-    <div id="pwError" style="color:#dc2626;font-size:12px;min-height:16px;margin-bottom:8px;"></div>
-    <button id="pwSubmit" style="width:100%;background:#4f6df5;color:#fff;border:none;border-radius:9px;padding:10px;font-size:13.5px;font-weight:700;cursor:pointer;">解鎖</button>
+    <div id="gateTitle" style="font-size:15px;font-weight:700;margin-bottom:16px;color:#20242c;">請使用 Google 帳號登入</div>
+    <div id="gateMsg" style="color:#7a8394;font-size:12.5px;min-height:16px;margin-bottom:14px;"></div>
+    <button id="googleSignInBtn" style="width:100%;background:#4f6df5;color:#fff;border:none;border-radius:9px;padding:10px;font-size:13.5px;font-weight:700;cursor:pointer;">使用 Google 登入</button>
+    <button id="gateSignOutBtn" style="display:none;width:100%;background:#eef0f5;color:#4a5162;border:none;border-radius:9px;padding:10px;font-size:13.5px;font-weight:700;cursor:pointer;margin-top:8px;">登出，換一個帳號</button>
   </div>
 </div>
+<!-- Firebase Auth SDK：只用來登入，Firestore 讀寫仍走既有的 REST API -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
 (function () {
-  const PW_HASH = 'c0c640490704b7a796616adf9f3dd2535feebfb1649338d2f136dd07114dd00d';
-  const PW_UNLOCK_KEY = 'siteUnlocked_v1';
+  // 允許登入的 Google 帳號 email（跟 Firestore Security Rules 裡的白名單要一致）
+  const ALLOWED_EMAILS = [
+    'qqsweetpotatoballs@gmail.com',
+    'nayukishiro9603@gmail.com',
+    'tccpsa.winnie@gmail.com'
+  ];
+
+  firebase.initializeApp({
+    apiKey: 'AIzaSyAsY6WdQW0FdetGcz15LOCcF2pcdR8asTo',
+    authDomain: 'qbol-calendar.firebaseapp.com',
+    projectId: 'qbol-calendar'
+  });
+
   const gate = document.getElementById('pwGate');
+  const gateMsg = document.getElementById('gateMsg');
+  const gateTitle = document.getElementById('gateTitle');
+  const signInBtn = document.getElementById('googleSignInBtn');
+  const signOutBtn = document.getElementById('gateSignOutBtn');
 
-  async function sha256Hex(str) {
-    const enc = new TextEncoder().encode(str);
-    const buf = await crypto.subtle.digest('SHA-256', enc);
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-  }
+  signInBtn.addEventListener('click', () => {
+    gateMsg.textContent = '';
+    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider())
+      .catch(err => { gateMsg.textContent = '登入失敗：' + err.message; });
+  });
+  signOutBtn.addEventListener('click', () => firebase.auth().signOut());
 
-  if (localStorage.getItem(PW_UNLOCK_KEY) === '1') {
-    gate.style.display = 'none';
-  } else {
-    const input = document.getElementById('pwInput');
-    const err = document.getElementById('pwError');
-    const submit = document.getElementById('pwSubmit');
-    async function tryUnlock() {
-      const h = await sha256Hex(input.value);
-      if (h === PW_HASH) {
-        localStorage.setItem(PW_UNLOCK_KEY, '1');
-        gate.style.display = 'none';
-      } else {
-        err.textContent = '密碼錯誤';
-        input.value = '';
-        input.focus();
-      }
+  firebase.auth().onAuthStateChanged(user => {
+    if (!user) {
+      gate.style.display = 'flex';
+      gateTitle.textContent = '請使用 Google 帳號登入';
+      gateMsg.textContent = '';
+      signInBtn.style.display = 'block';
+      signOutBtn.style.display = 'none';
+      return;
     }
-    submit.addEventListener('click', tryUnlock);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
-    setTimeout(() => input.focus(), 50);
-  }
+    if (!user.email || !ALLOWED_EMAILS.includes(user.email)) {
+      gate.style.display = 'flex';
+      gateTitle.textContent = '此帳號未獲授權';
+      gateMsg.textContent = user.email + ' 沒有存取權限';
+      signInBtn.style.display = 'none';
+      signOutBtn.style.display = 'block';
+      return;
+    }
+    gate.style.display = 'none';
+    window.__onAuthReady && window.__onAuthReady();
+  });
 
   window.__lockSite = function () {
-    localStorage.removeItem(PW_UNLOCK_KEY);
-    location.reload();
+    firebase.auth().signOut();
   };
 })();
 </script>
@@ -390,7 +407,7 @@
       <button class="icon-btn" id="exportBtn" title="把所有事項匯出成 JSON 檔備份">匯出備份</button>
       <button class="icon-btn" id="importBtn" title="從備份 JSON 檔還原">匯入備份</button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
-      <button class="icon-btn" onclick="window.__lockSite && window.__lockSite()" title="重新鎖定，下次開啟需要再輸入密碼">🔒 鎖定</button>
+      <button class="icon-btn" onclick="window.__lockSite && window.__lockSite()" title="登出 Google 帳號，下次開啟需要重新登入">🔒 登出</button>
     </div>
   </div>
 
@@ -413,7 +430,7 @@
   <div class="grid" id="grid"></div>
 
   <div class="foot-note">
-    這份行事曆會透過 Firebase 雲端資料庫，跟你的 Cowork「Pinned」Calendar Dashboard 雙向同步：兩邊誰新增／編輯／刪除事項，另一邊重新整理或等待自動同步後都會看到。若尚未設定 Firebase（見下方 __FIREBASE_API_KEY__ / __FIREBASE_PROJECT_ID__），會先以本機資料運作，並可用「匯出備份」保留一份 JSON 檔。
+    這份行事曆會透過 Firebase 雲端資料庫，跟你的 Cowork「Pinned」Calendar Dashboard 雙向同步：兩邊誰新增／編輯／刪除事項，另一邊重新整理或等待自動同步後都會看到。需要用 Google 帳號登入才能同步，未登入時會先以本機資料運作，並可用「匯出備份」保留一份 JSON 檔。
   </div>
 
 </div>
@@ -422,16 +439,14 @@
 
 <script>
 (function () {
-  // ======== Firebase 設定（請依教學步驟填入你自己的值）========
-  const FIREBASE_API_KEY = 'AIzaSyAsY6WdQW0FdetGcz15LOCcF2pcdR8asTo';
+  // ======== Firebase 設定（跟 LinkHub 共用同一個專案）========
   const FIREBASE_PROJECT_ID = 'qbol-calendar';
-  const DOC_PATH = 'calendarApp/sharedData'; // Firestore 內固定使用這個文件路徑
+  const DOC_PATH = 'calendarApp/sharedData'; // ⚠️ 請到 Firestore 主控台的 Data 分頁核對實際路徑大小寫
   // ============================================================
 
-  const FIREBASE_CONFIGURED = FIREBASE_API_KEY.indexOf('__') !== 0 && FIREBASE_PROJECT_ID.indexOf('__') !== 0;
+  const FIREBASE_CONFIGURED = true;
 
   const LOCAL_CACHE_KEY = 'standaloneCalendarData_v1';
-  const AUTH_CACHE_KEY = 'standaloneCalendarAuth_v1';
   const POLL_MS = 20000;
 
   const todayD = new Date();
@@ -463,40 +478,12 @@
     document.getElementById('statusText').textContent = text;
   }
 
-  // ---------- Firebase (plain REST, no SDK — artifact-safe) ----------
-  function loadAuthCache() {
-    try { return JSON.parse(localStorage.getItem(AUTH_CACHE_KEY) || 'null'); }
-    catch (e) { return null; }
-  }
-  function saveAuthCache(obj) { localStorage.setItem(AUTH_CACHE_KEY, JSON.stringify(obj)); }
-
+  // ---------- Firebase Auth（改用 Google 登入 SDK，Firestore 讀寫仍走 REST） ----------
+  // token 交給 Firebase Auth SDK 管理（自動快取、自動更新），這裡只跟目前登入的使用者要一份最新的 ID token。
   async function ensureAuthToken() {
-    const now = Date.now();
-    const cached = loadAuthCache();
-    if (cached && cached.expiresAt > now + 60000) return cached.idToken;
-    if (cached && cached.refreshToken) {
-      const res = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FIREBASE_API_KEY, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(cached.refreshToken)
-      });
-      const j = await res.json();
-      if (res.ok && j.id_token) {
-        const obj = { idToken: j.id_token, refreshToken: j.refresh_token, expiresAt: now + parseInt(j.expires_in, 10) * 1000 };
-        saveAuthCache(obj);
-        return obj.idToken;
-      }
-    }
-    const res2 = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FIREBASE_API_KEY, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ returnSecureToken: true })
-    });
-    const j2 = await res2.json();
-    if (!res2.ok || !j2.idToken) throw new Error('匿名登入失敗：' + (j2.error && j2.error.message ? j2.error.message : ('HTTP ' + res2.status)));
-    const obj2 = { idToken: j2.idToken, refreshToken: j2.refreshToken, expiresAt: now + parseInt(j2.expiresIn, 10) * 1000 };
-    saveAuthCache(obj2);
-    return obj2.idToken;
+    const user = firebase.auth().currentUser;
+    if (!user) throw new Error('尚未登入');
+    return await user.getIdToken();
   }
 
   async function fetchRemote() {
@@ -826,6 +813,9 @@
   // ---------- boot ----------
   store = loadLocalCache();
   render();
+  // 登入完成前，同步會先失敗（顯示「尚未登入」），這是預期狀況——
+  // 登入成功後 pwGate 的程式會呼叫 window.__onAuthReady() 立刻重新同步一次。
+  window.__onAuthReady = function () { syncFromRemote(true); };
   syncFromRemote(true);
   if (FIREBASE_CONFIGURED) {
     setInterval(() => syncFromRemote(false), POLL_MS);
