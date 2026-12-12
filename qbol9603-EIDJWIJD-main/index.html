@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#07040F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="月曆">
+<title>我的月曆</title>
+<link rel="icon" type="image/png" sizes="64x64" href="assets/icon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=VT323&display=swap">
+
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/corridor.css">
+<link rel="stylesheet" href="css/calendar.css">
+<link rel="stylesheet" href="css/timeline.css">
+</head>
+<body>
+
+<!-- ===== 背景三層：星空 / 資料雨 / 掃描線 ===== -->
+<canvas id="bgStars" class="bg-layer" aria-hidden="true"></canvas>
+<canvas id="bgRain" class="bg-layer" aria-hidden="true"></canvas>
+<div class="bg-scan" aria-hidden="true"></div>
+
+<!-- ===== 登入閘門 LOGIN.EXE ===== -->
+<div id="gate" class="gate" hidden>
+  <div class="win gate-win" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="win-bar"><span class="win-name">LOGIN.EXE</span><span class="win-dots"><i></i><i></i><i></i></span></div>
+    <div class="win-body gate-body">
+      <div class="gate-avatar"><img src="qbol.png" alt="Qbol 頭像" width="112" height="112"></div>
+      <pre class="boot-lines" id="gateBoot" aria-hidden="true"></pre>
+      <h1 class="gate-title neon" id="gateTitle" data-text="請使用 Google 帳號登入">請使用 Google 帳號登入</h1>
+      <p class="gate-msg" id="gateMsg"></p>
+      <button class="px-btn px-btn--primary px-btn--block" id="googleSignInBtn" type="button">▶ 使用 Google 登入</button>
+      <button class="px-btn px-btn--block" id="gateSignOutBtn" type="button" hidden>登出，換一個帳號</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 頂部列（固定） ===== -->
+<header class="topbar" id="topbar">
+  <a class="logo" href="#p1" aria-label="我的月曆，回到頂端">
+    <span class="logo-main glitch" data-text="我的月曆">我的月曆</span>
+    <span class="logo-sub">QBOL_CALENDAR</span>
+  </a>
+
+  <div class="conn" id="conn" role="status" aria-live="polite">
+    <span class="conn-dot" id="connDot"></span>
+    <span class="conn-text" id="connText">連線中…</span>
+  </div>
+
+  <nav class="tabs" aria-label="頁面">
+    <a class="tab" href="#p1" data-tab="p1"><b>01</b> 隧道</a>
+    <a class="tab" href="#p2" data-tab="p2"><b>02</b> 月曆</a>
+    <a class="tab" href="#p3" data-tab="p3"><b>03</b> 時間軸</a>
+  </nav>
+
+  <div class="user" id="userBox" hidden>
+    <span class="user-avatar"><img id="userAvatar" src="qbol.png" alt="" width="32" height="32"></span>
+    <span class="user-name" id="userName">Qbol</span>
+    <button class="px-btn px-btn--sm" id="signOutBtn" type="button" title="登出 Google 帳號，下次開啟需要重新登入">登出</button>
+  </div>
+</header>
+
+<main>
+  <!-- ===== PAGE_01 時間隧道 ===== -->
+  <section class="page corridor-page" id="p1" aria-label="時間隧道">
+    <div class="stage" id="stage">
+      <div class="viewport3d" id="viewport3d">
+        <div class="world" id="world"></div>
+      </div>
+
+      <div class="portal-caption" id="portalCaption" aria-hidden="true">
+        <span class="kicker">PAGE_02</span>
+        <span class="portal-caption-title neon">月曆</span>
+      </div>
+
+      <div class="hero" id="hero">
+        <pre class="boot-lines hero-boot" id="heroBoot" aria-hidden="true"></pre>
+        <h1 class="hero-title glitch" data-text="我的月曆">我的月曆</h1>
+        <div class="hero-box">
+          <p>往下滑，穿過這條掛滿<b class="c-cyan">接下來行程</b>的霓虹隧道，盡頭的門會帶你進入月曆。</p>
+          <p class="hero-meta"><span class="kicker">TODAY</span> <span id="heroToday" class="vt">----.--.--</span> <span class="kicker">NEXT</span> <span id="heroNext">--</span></p>
+        </div>
+        <a class="px-btn px-btn--sm hero-skip" href="#p2">直接進入月曆 ▸</a>
+      </div>
+
+      <div class="scroll-hint" id="scrollHint" aria-hidden="true">
+        <span>SCROLL</span><i class="arrow">▼</i>
+      </div>
+      <div class="corridor-progress" aria-hidden="true"><div class="corridor-progress-fill" id="corridorProgress"></div></div>
+    </div>
+  </section>
+
+  <!-- ===== PAGE_02 月曆 ===== -->
+  <section class="page cal-page" id="p2" aria-labelledby="calHeading">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">PAGE_02 // CALENDAR_GRID</span>
+      <h2 class="sec-title neon" id="calHeading">月曆</h2>
+      <p class="sec-desc">點日期格子就能新增事項，點文字可以編輯，按 × 刪除。右上角可以切換「月」或「週」檢視，電腦上也可以用鍵盤 ← → 往前往後翻。任何裝置一改，這裡會即時更新。</p>
+    </div>
+
+    <div class="stats" data-reveal>
+      <div class="stat"><span class="stat-num vt" id="statMonth">0</span><span class="stat-label" id="statMonthLabel">本月事項</span></div>
+      <div class="stat"><span class="stat-num vt" id="statAll">0</span><span class="stat-label">全部事項</span></div>
+      <div class="stat"><span class="stat-num vt" id="statPast">0</span><span class="stat-label" id="statPastLabel">本月已過天數</span></div>
+      <div class="stat"><span class="stat-num vt" id="statLeft">0</span><span class="stat-label" id="statLeftLabel">本月剩餘天數</span></div>
+    </div>
+
+    <div class="win cal-win" id="calWin">
+      <div class="win-bar">
+        <span class="win-name">CALENDAR.EXE</span>
+        <span class="win-live" id="calLive">● LIVE</span>
+        <span class="win-dots"><i></i><i></i><i></i></span>
+      </div>
+
+      <div class="cal-toolbar">
+        <div class="month-nav">
+          <button class="px-btn px-btn--icon" id="prevBtn" type="button" aria-label="上個月">‹</button>
+          <button class="month-title" id="monthTitle" type="button" aria-haspopup="dialog" aria-expanded="false">----</button>
+          <button class="px-btn px-btn--icon" id="nextBtn" type="button" aria-label="下個月">›</button>
+
+          <div class="win month-pop" id="monthPop" role="dialog" aria-label="選擇年月" hidden>
+            <div class="win-bar"><span class="win-name">JUMP_TO.EXE</span></div>
+            <div class="pop-year">
+              <button class="px-btn px-btn--icon px-btn--sm" id="popYearPrev" type="button" aria-label="前一年">‹</button>
+              <span class="vt" id="popYearLabel">----</span>
+              <button class="px-btn px-btn--icon px-btn--sm" id="popYearNext" type="button" aria-label="後一年">›</button>
+            </div>
+            <div class="pop-grid" id="popGrid"></div>
+          </div>
+        </div>
+
+        <div class="cal-actions">
+          <div class="seg seg--mode" role="group" aria-label="檢視方式">
+            <button class="seg-btn mode-btn is-on" type="button" data-mode="month" aria-pressed="true">月</button>
+            <button class="seg-btn mode-btn" type="button" data-mode="week" aria-pressed="false">週</button>
+          </div>
+          <button class="px-btn px-btn--sm" id="todayBtn" type="button">回到本月</button>
+          <button class="px-btn px-btn--sm" id="syncBtn" type="button" title="重新連線並向雲端同步">⟳ 同步</button>
+          <button class="px-btn px-btn--sm" id="exportBtn" type="button" title="把所有事項匯出成 JSON 檔備份">匯出備份</button>
+          <button class="px-btn px-btn--sm" id="importBtn" type="button" title="從備份 JSON 檔還原">匯入備份</button>
+          <input type="file" id="importFile" accept="application/json" hidden>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="sw sw-past"></i>已過去的日期（仍可編輯）</span>
+        <span><i class="sw sw-future"></i>今天或未來</span>
+        <span><i class="sw sw-today"></i>今天</span>
+      </div>
+
+      <div class="weekdays" aria-hidden="true">
+        <div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="we">六</div><div class="we">日</div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <!-- ===== PAGE_03 時間軸 ===== -->
+  <section class="page tl-page" id="p3" aria-labelledby="tlHeading">
+    <div class="sec-head" data-reveal>
+      <span class="kicker">PAGE_03 // TIMELINE.LOG</span>
+      <h2 class="sec-title neon" id="tlHeading">時間軸</h2>
+      <p class="sec-desc">所有事項依日期排成一條時間線。點任何一筆，會跳回月曆的那一天。</p>
+    </div>
+
+    <div class="tl-toolbar" data-reveal>
+      <div class="seg" role="group" aria-label="篩選">
+        <button class="seg-btn is-on" type="button" data-filter="upcoming">即將到來</button>
+        <button class="seg-btn" type="button" data-filter="past">已過去</button>
+        <button class="seg-btn" type="button" data-filter="all">全部</button>
+      </div>
+      <label class="search">
+        <span class="search-prompt">&gt;</span>
+        <input type="search" id="tlSearch" placeholder="搜尋事項" autocomplete="off">
+      </label>
+      <span class="tl-count vt" id="tlCount">0 筆</span>
+    </div>
+
+    <div class="tl" id="tl">
+      <div class="tl-line" aria-hidden="true"><div class="tl-line-fill" id="tlLineFill"></div></div>
+      <div class="tl-list" id="tlList"></div>
+    </div>
+    <div class="tl-more-wrap"><button class="px-btn" id="tlMore" type="button" hidden>載入更多</button></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>這份月曆透過 Firebase 雲端資料庫即時同步，也會跟 Cowork 裡的 Calendar Dashboard 雙向同步：任何一邊新增、編輯或刪除事項，另一邊會馬上看到。沒有網路時會先用這台裝置上的資料，也可以用「匯出備份」留一份 JSON 檔。</p>
+  <p class="foot-copy">© Qbol · MY_CALENDAR v2 · GSAP + ScrollTrigger · Firebase</p>
+</footer>
+
+<!-- ===== 單日視窗 DAY.EXE（手機點日期時開啟） ===== -->
+<div class="modal" id="dayModal" hidden>
+  <div class="win modal-win" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
+    <div class="win-bar">
+      <span class="win-name">DAY.EXE</span>
+      <button class="win-close" id="dayClose" type="button" aria-label="關閉">×</button>
+    </div>
+    <div class="win-body">
+      <h3 class="day-title" id="dayTitle">--</h3>
+      <ul class="day-list" id="dayList"></ul>
+      <form class="cmd" id="dayForm">
+        <span class="cmd-prompt">&gt;</span>
+        <input id="dayInput" type="text" placeholder="輸入新事項" autocomplete="off" enterkeyhint="done">
+        <button class="px-btn px-btn--primary px-btn--sm" type="submit">新增</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 函式庫 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<!-- 網站程式（依序載入） -->
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/background.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/corridor.js"></script>
+<script src="js/calendar.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
