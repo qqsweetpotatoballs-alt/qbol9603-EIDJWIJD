@@ -21,7 +21,8 @@
   --ink-2: #A99CD6;
 
   /* 字體 */
-  --f-zh: "DotGothic16", "PingFang TC", "Microsoft JhengHei", monospace;
+  --f-zh: "DotGothic16", "PingFang TC", "Microsoft JhengHei", monospace;   /* 像素字：標題、按鈕、日期等裝飾 */
+  --f-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; /* 清楚字：事項與內文 */
   --f-px: "Press Start 2P", "DotGothic16", monospace;
   --f-num: "VT323", "DotGothic16", monospace;
 
@@ -39,8 +40,14 @@ body {
   margin: 0;
   background: var(--void);
   color: var(--ink);
-  font: 16px/1.6 var(--f-zh);
+  font: 16px/1.6 var(--f-body);
   overflow-x: clip;
+}
+/* 像素字只用在裝飾性的地方 */
+.logo-main, .sec-title, .hero-title, .portal-caption-title, .gate-title,
+.px-btn, .seg-btn, .tab, .conn, .weekdays, .pop-m, .day-wk, .add-btn,
+.frame-week, .frame-text, .holo-line, .boot-lines {
+  font-family: var(--f-zh);
   -webkit-font-smoothing: none;
 }
 img { image-rendering: auto; }
@@ -68,6 +75,7 @@ a { color: var(--cyan); }
   color: var(--ink);
   text-shadow: -2px 0 0 var(--magenta), 2px 0 0 var(--cyan), 0 0 14px rgba(25, 240, 255, .45);
 }
+
 
 /* ---------- glitch 切片閃爍 ---------- */
 .glitch { position: relative; display: inline-block; }
@@ -128,11 +136,13 @@ body::before {
   pointer-events: none;
   image-rendering: pixelated;
 }
-#bgRain { opacity: .22; z-index: -2; }
+#bgRain { opacity: .22; z-index: -2; transition: opacity .4s steps(4); }
+/* 捲到月曆、時間軸時，資料雨變淡 */
+body.is-reading #bgRain { opacity: .05; }
 .bg-scan {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: -1;
   pointer-events: none;
   background:
     repeating-linear-gradient(180deg, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px),
@@ -190,7 +200,7 @@ body::before {
    ========================================================= */
 .win {
   position: relative;
-  background: linear-gradient(180deg, var(--panel) 0%, #120a29 100%);
+  background: #140b2e;
   box-shadow:
     0 -4px 0 0 var(--cyan),
     0 4px 0 0 var(--cyan),
@@ -287,7 +297,6 @@ main { position: relative; }
 .page { position: relative; }
 .sec-head { max-width: 760px; margin: 0 auto 28px; text-align: center; }
 .sec-title { margin: 8px 0 6px; font-size: clamp(40px, 7vw, 64px); line-height: 1.05; font-weight: 400; }
-.sec-desc { margin: 0 auto; max-width: 36em; color: var(--ink-2); font-size: 16px; }
 
 /* =========================================================
    登入閘門 LOGIN.EXE
@@ -364,7 +373,7 @@ main { position: relative; }
   opacity: 0;
   pointer-events: none;
 }
-.toast b { color: var(--yellow); font-family: var(--f-px); font-size: 10px; margin-right: 6px; }
+.toast b { color: var(--cyan); font-family: var(--f-px); font-size: 10px; margin-right: 6px; }
 .toast.is-err { box-shadow: 0 -3px 0 0 var(--red), 0 3px 0 0 var(--red), -3px 0 0 0 var(--red), 3px 0 0 0 var(--red), 6px 6px 0 0 rgba(255, 43, 214, .6); }
 
 /* =========================================================

@@ -36,7 +36,7 @@
   }
 
   // 事項開頭的 emoji 決定分類顏色（同一個 emoji 永遠同一色）
-  const PALETTE = ['#19F0FF', '#FF2BD6', '#F7FF3C', '#3CFF9E', '#8A3CFF', '#FF8A3C', '#FF3B5C', '#5C8BFF'];
+  const PALETTE = ['#19F0FF', '#FF2BD6', '#3CFF9E', '#B07CFF', '#FF8A3C', '#5C8BFF', '#FF3B5C', '#FF9FE6'];   // 不放黃色：黃色只給「今天」
   const catMap = {};
   let nextIdx = 0;
   function colorForText(text) {

@@ -113,5 +113,20 @@
     })(0);
   }
 
-  QC.background = { init() { initStars(); initRain(); } };
+  // 月曆和時間軸是閱讀區：進來時讓資料雨變淡
+  function initReadingZone() {
+    const set = on => document.body.classList.toggle('is-reading', on);
+    if (U.hasGsap()) {
+      ScrollTrigger.create({ trigger: '#p2', start: 'top 70%', endTrigger: '#p3', end: 'bottom top', onToggle: self => set(self.isActive) });
+    } else if ('IntersectionObserver' in window) {
+      const seen = new Set();
+      const io = new IntersectionObserver(es => {
+        es.forEach(e => { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+        set(seen.size > 0);
+      }, { rootMargin: '-30% 0px -30% 0px' });
+      ['p2', 'p3'].forEach(id => io.observe(document.getElementById(id)));
+    }
+  }
+
+  QC.background = { init() { initStars(); initRain(); initReadingZone(); } };
 })();

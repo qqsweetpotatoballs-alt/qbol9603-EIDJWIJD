@@ -14,7 +14,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700&family=Press+Start+2P&family=VT323&display=swap">
 
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/corridor.css">
@@ -85,7 +85,6 @@
         <pre class="boot-lines hero-boot" id="heroBoot" aria-hidden="true"></pre>
         <h1 class="hero-title glitch" data-text="我的月曆">我的月曆</h1>
         <div class="hero-box">
-          <p>往下滑，穿過這條掛滿<b class="c-cyan">接下來行程</b>的霓虹隧道，盡頭的門會帶你進入月曆。</p>
           <p class="hero-meta"><span class="kicker">TODAY</span> <span id="heroToday" class="vt">----.--.--</span> <span class="kicker">NEXT</span> <span id="heroNext">--</span></p>
         </div>
         <a class="px-btn px-btn--sm hero-skip" href="#p2">直接進入月曆 ▸</a>
@@ -103,7 +102,6 @@
     <div class="sec-head" data-reveal>
       <span class="kicker">PAGE_02 // CALENDAR_GRID</span>
       <h2 class="sec-title neon" id="calHeading">月曆</h2>
-      <p class="sec-desc">點日期格子就能新增事項，點文字可以編輯，按 × 刪除。右上角可以切換「月」或「週」檢視，電腦上也可以用鍵盤 ← → 往前往後翻。任何裝置一改，這裡會即時更新。</p>
     </div>
 
     <div class="stats" data-reveal>
@@ -151,8 +149,7 @@
       </div>
 
       <div class="legend">
-        <span><i class="sw sw-past"></i>已過去的日期（仍可編輯）</span>
-        <span><i class="sw sw-future"></i>今天或未來</span>
+        <span><i class="sw sw-past"></i>已過去</span>
         <span><i class="sw sw-today"></i>今天</span>
       </div>
 
@@ -168,7 +165,6 @@
     <div class="sec-head" data-reveal>
       <span class="kicker">PAGE_03 // TIMELINE.LOG</span>
       <h2 class="sec-title neon" id="tlHeading">時間軸</h2>
-      <p class="sec-desc">所有事項依日期排成一條時間線。點任何一筆，會跳回月曆的那一天。</p>
     </div>
 
     <div class="tl-toolbar" data-reveal>
@@ -193,7 +189,6 @@
 </main>
 
 <footer class="foot">
-  <p>這份月曆透過 Firebase 雲端資料庫即時同步，也會跟 Cowork 裡的 Calendar Dashboard 雙向同步：任何一邊新增、編輯或刪除事項，另一邊會馬上看到。沒有網路時會先用這台裝置上的資料，也可以用「匯出備份」留一份 JSON 檔。</p>
   <p class="foot-copy">© Qbol · MY_CALENDAR v2 · GSAP + ScrollTrigger · Firebase</p>
 </footer>
 

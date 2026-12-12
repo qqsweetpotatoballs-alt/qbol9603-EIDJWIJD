@@ -12,6 +12,16 @@
   height: 100svh;
   overflow: hidden;
 }
+.stage::after {             /* 隧道裡保留掃描線 + 暗角的氣氛 */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, .55) 100%);
+}
 
 /* opacity 只能加在 .viewport3d，不能加在有 preserve-3d 的 .world */
 .viewport3d {
@@ -238,7 +248,7 @@
   text-align: left;
 }
 .hero-box p { margin: 0; }
-.hero-meta { margin-top: 10px !important; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 15px; }
+.hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 15px; }
 .hero-meta .vt { font-size: 24px; color: var(--cyan); line-height: 1; }
 #heroNext { color: var(--ink); overflow-wrap: anywhere; }
 .hero-skip { margin-top: 18px; }
