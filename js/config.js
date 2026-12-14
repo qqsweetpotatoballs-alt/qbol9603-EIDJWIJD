@@ -11,11 +11,17 @@ QC.config = {
     projectId: 'qbol-calendar'
   },
 
-  // 允許登入的 Google 帳號
+  // 允許登入（可以觀看）的 Google 帳號
   allowedEmails: [
     'qqsweetpotatoballs@gmail.com',
     'nayukishiro9603@gmail.com',
-    'tccpsa.winnie@gmail.com'
+    'tccpsa.winnie@gmail.com',
+    'enmeisuiin@gmail.com'
+  ],
+
+  // 可以編輯的帳號（其他人只能看）— 要跟 Firestore Rules 的 isOwner() 一致
+  editorEmails: [
+    'qqsweetpotatoballs@gmail.com'
   ],
 
   // 月曆資料所在的 Firestore 文件（跟 Cowork 的 Calendar Dashboard 共用，格式不能改）

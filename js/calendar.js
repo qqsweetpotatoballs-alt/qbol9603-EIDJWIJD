@@ -28,6 +28,7 @@
     if (opts && opts.isNew) it.classList.add('is-new');
 
     const txt = U.el('span', 'txt', entry.text);
+    if (!S().canEdit) { it.appendChild(txt); return it; }   // 唯讀：只顯示文字
     txt.title = '點一下可編輯';
     const del = U.el('button', 'del', '×');
     del.type = 'button';
@@ -135,22 +136,26 @@
     items.forEach(entry => wrap.appendChild(itemNode(key, entry, { isNew: newIds.has(entry.id) })));
     cell.appendChild(wrap);
 
+    const ro = !S().canEdit;
     const addRow = U.el('div', 'add-row');
-    const addBtn = U.el('button', 'add-btn', '＋ 新增事項');
-    addBtn.type = 'button';
-    addBtn.addEventListener('click', ev => { ev.stopPropagation(); startAdd(addRow, key); });
-    addRow.appendChild(addBtn);
-    cell.appendChild(addRow);
+    if (!ro) {
+      const addBtn = U.el('button', 'add-btn', '＋ 新增事項');
+      addBtn.type = 'button';
+      addBtn.addEventListener('click', ev => { ev.stopPropagation(); startAdd(addRow, key); });
+      addRow.appendChild(addBtn);
+      cell.appendChild(addRow);
+    }
 
     cell.addEventListener('click', ev => {
       if (U.isMobile()) { openModal(key); return; }
+      if (ro) return;
       if (ev.target === cell || ev.target === wrap || ev.target.closest('.day-num')) startAdd(addRow, key);
     });
     cell.addEventListener('keydown', ev => {
       if (ev.target !== cell) return;
       if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault();
-        if (U.isMobile()) openModal(key); else startAdd(addRow, key);
+        if (U.isMobile()) openModal(key); else if (!ro) startAdd(addRow, key);
       }
     });
     return { cell, count: items.length, isPast };
@@ -331,7 +336,7 @@
     const m = $('dayModal');
     m.hidden = false;
     if (U.hasGsap() && !U.reducedMotion()) gsap.from('#dayModal .modal-win', { y: 40, opacity: 0, duration: 0.3, ease: 'steps(5)' });
-    setTimeout(() => $('dayInput').focus(), 50);
+    if (S().canEdit) setTimeout(() => $('dayInput').focus(), 50);
   }
   function closeModal() {
     $('dayModal').hidden = true;
@@ -425,7 +430,7 @@
     $('dayForm').addEventListener('submit', ev => {
       ev.preventDefault();
       const val = $('dayInput').value.trim();
-      if (!val || !modalKey) return;
+      if (!val || !modalKey || !S().canEdit) return;
       S().add(modalKey, val);
       $('dayInput').value = '';
       $('dayInput').focus();

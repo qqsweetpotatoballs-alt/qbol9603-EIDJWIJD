@@ -20,6 +20,8 @@
   let firstSnap = true;
   let lastJson = '';
 
+  let canEdit = true;          // 唯讀帳號登入後由 auth.js 設成 false
+
   const changeFns = [];
   const statusFns = [];
 
@@ -106,6 +108,7 @@
   }
 
   function schedulePush() {
+    if (!canEdit) return;
     lastJson = JSON.stringify(data);
     saveCache();
     if (mode === 'demo' || !docRef) return;
@@ -135,6 +138,11 @@
   const store = {
     get mode() { return mode; },
     get data() { return data; },
+    get canEdit() { return canEdit; },
+    setCanEdit(v) {
+      canEdit = !!v;
+      if (!canEdit) { clearTimeout(pushTimer); dirty = false; }
+    },
 
     onChange(fn) { changeFns.push(fn); },
     onStatus(fn) { statusFns.push(fn); },
@@ -169,12 +177,13 @@
     resync() {
       if (mode === 'demo') { status('local', '示範模式'); return; }
       if (!db) { status('local', '本機模式'); return; }
-      if (dirty) { clearTimeout(pushTimer); push(); }
+      if (dirty && canEdit) { clearTimeout(pushTimer); push(); }
       subscribe();
     },
 
     day(key) { return data[key] || []; },
     add(key, text) {
+      if (!canEdit) return null;
       const entry = { id: U.newId(), text };
       (data[key] = data[key] || []).push(entry);
       schedulePush();
@@ -182,6 +191,7 @@
       return entry;
     },
     update(key, id, text) {
+      if (!canEdit) return;
       const arr = data[key] || [];
       const i = arr.findIndex(x => x.id === id);
       if (i === -1) return;
@@ -192,6 +202,7 @@
     },
     remove(key, id) { store.update(key, id, ''); },
     merge(obj) {
+      if (!canEdit) return;
       const incoming = clean(obj);
       Object.keys(incoming).forEach(k => { data[k] = incoming[k]; });
       schedulePush();

@@ -146,7 +146,10 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast('已下載備份檔', { tag: 'SAVE' });
     });
-    $('importBtn').addEventListener('click', () => $('importFile').click());
+    $('importBtn').addEventListener('click', () => {
+      if (!QC.store.canEdit) { toast('唯讀帳號不能匯入', { tag: 'ERR', err: true }); return; }
+      $('importFile').click();
+    });
     $('importFile').addEventListener('change', ev => {
       const file = ev.target.files && ev.target.files[0];
       if (!file) return;

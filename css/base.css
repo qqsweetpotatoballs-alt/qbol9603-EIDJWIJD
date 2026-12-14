@@ -289,6 +289,16 @@ body.is-reading #bgRain { opacity: .05; }
 .user-avatar { width: 36px; height: 36px; padding: 2px; background: var(--magenta); flex: none; }
 .user-avatar img { display: block; width: 32px; height: 32px; object-fit: cover; background: var(--panel); }
 .user-name { font-size: 14px; max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-role { flex: none; padding: 2px 6px; font-size: 12px; line-height: 1.4; border: 2px solid currentColor; color: var(--cyan, #39f3ff); letter-spacing: .1em; }
+.user-role[hidden] { display: none; }
+
+/* 唯讀帳號：藏起所有編輯入口 */
+.is-readonly #importBtn,
+.is-readonly #dayForm,
+.is-readonly .add-row,
+.is-readonly .item .del { display: none !important; }
+.is-readonly .cell { cursor: default; }
+.is-readonly .item .txt { cursor: text; }
 
 /* =========================================================
    區塊共用

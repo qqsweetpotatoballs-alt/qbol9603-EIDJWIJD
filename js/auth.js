@@ -71,6 +71,14 @@
     img.src = user.photoURL || 'qbol.png';
   }
 
+  // 依帳號切換「可編輯 / 唯讀」
+  function applyPermission(canEdit) {
+    QC.store.setCanEdit(canEdit);
+    document.body.classList.toggle('is-readonly', !canEdit);
+    $('userRole').hidden = canEdit;
+    QC.calendar.update({ source: 'perm', newIds: new Set() });
+  }
+
   function init() {
     // 沒有 Firebase（離線、被擋、或 #demo）→ 不鎖畫面，直接用本機資料
     if (typeof window.firebase === 'undefined' || QC.store.mode === 'demo') {
@@ -107,8 +115,10 @@
         showGate('denied', user);
         return;
       }
+      const canEdit = cfg.editorEmails.includes(user.email);
+      applyPermission(canEdit);
       showUser(user);
-      hideGate();
+      hideGate(() => { if (!canEdit) QC.ui.toast('目前是唯讀模式，只能觀看', { tag: 'VIEW' }); });
       QC.store.connect();
     });
   }
