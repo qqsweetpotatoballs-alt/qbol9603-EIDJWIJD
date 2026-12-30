@@ -1,9 +1,0 @@
-/* 伺服器連線狀態提示：連不上或斷線時固定顯示在畫面上方 */
-.srv-banner { position: fixed; z-index: 9999; left: 50%; top: 12px; transform: translateX(-50%); max-width: min(92vw, 560px);
-  display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 6px;
-  background: #1e1d1b; color: #fbf8f3; font: 500 14px/1.45 "Inter", "Noto Sans TC", system-ui, sans-serif;
-  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .5); }
-.srv-banner[hidden] { display: none; }
-.srv-banner[data-state="offline"] { background: #9c3f28; }
-.srv-banner .srv-retry { flex: none; border: 1px solid currentColor; background: transparent; color: inherit; padding: 4px 10px; border-radius: 4px; font: inherit; cursor: pointer; }
-.srv-banner[data-state="reconnecting"] .srv-retry { display: none; }
