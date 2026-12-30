@@ -1,0 +1,19 @@
+{
+  "name": "photoshare",
+  "version": "2.0.0",
+  "private": true,
+  "description": "PhotoShare（時光迴廊）— 匿名分享照片與回憶的網站：Node.js + Express + MongoDB + Vue 3 + GSAP",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --env-file=.env server/index.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0",
+    "vue": "^3.5.13"
+  }
+}

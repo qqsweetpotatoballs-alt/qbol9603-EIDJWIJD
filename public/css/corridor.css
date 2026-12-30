@@ -1,0 +1,212 @@
+/* 第一頁：3D 透視走廊（賽博資料通道）。牆面、地板、天花板由 corridor.js 切成小段組成 */
+
+.corridor-track { position: relative; height: 460vh; }
+
+.scene {
+  position: sticky; top: 0;
+  height: 100vh; height: 100svh;
+  overflow: hidden;
+}
+.viewport3d {
+  position: absolute; inset: 0;
+  perspective: 800px;            /* JS 會依視窗大小重算 */
+  perspective-origin: 50% 50%;
+}
+.world {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.world > * {
+  position: absolute; left: 0; top: 0;
+  transform-origin: 0 0;
+  backface-visibility: hidden;
+}
+
+/* 牆面：深紫底 + 霓虹網格，上下緣是洋紅 / 青色霓虹條，中段一條資料線 */
+.wall {
+  background:
+    linear-gradient(180deg,
+      var(--magenta) 0 6px,
+      transparent 6px 60%,
+      var(--cyan) 60% calc(60% + 4px),
+      transparent calc(60% + 4px) calc(100% - 6px),
+      var(--cyan) calc(100% - 6px)),
+    repeating-linear-gradient(90deg, rgba(138, 60, 255, .35) 0 2px, transparent 2px 48px),
+    repeating-linear-gradient(0deg, rgba(138, 60, 255, .22) 0 2px, transparent 2px 48px),
+    linear-gradient(180deg, #1a0d3d, #120a2a 60%, #0d0722);
+}
+.wall::after, .floor::after, .ceil::after {
+  content: ""; position: absolute; inset: 0;
+  background: #05030c; opacity: var(--shade, 0); pointer-events: none;
+}
+/* 右牆的全息螢幕：像素城市剪影 */
+.wall.win::before {
+  content: ""; position: absolute; left: 16%; right: 16%; top: 8%; height: 20%;
+  background:
+    linear-gradient(0deg, #07040f 0 18%, transparent 18%) ,
+    linear-gradient(90deg, transparent 0 8%, #07040f 8% 18%, transparent 18% 26%, #07040f 26% 34%, transparent 34% 50%, #07040f 50% 62%, transparent 62% 70%, #07040f 70% 84%, transparent 84%) bottom / 100% 55% no-repeat,
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .08) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, #ff2bd6, #8a3cff 60%, #19f0ff);
+  box-shadow: 0 0 0 4px #07040f, 0 0 0 7px var(--cyan), 0 0 24px 6px rgba(25, 240, 255, .35);
+}
+
+/* 地板：合成波霓虹網格 */
+.floor {
+  background:
+    repeating-linear-gradient(90deg, rgba(25, 240, 255, .85) 0 3px, transparent 3px 12.5%),
+    repeating-linear-gradient(0deg, rgba(255, 43, 214, .7) 0 3px, transparent 3px 60px),
+    linear-gradient(90deg, #0b0620, #1a0b3a 50%, #0b0620);
+}
+.floor.sun::before {
+  /* 全息螢幕映在地板上的光 */
+  content: ""; position: absolute; right: 6%; width: 28%; top: 18%; height: 50%;
+  background: rgba(255, 43, 214, .22);
+}
+.ceil {
+  background:
+    repeating-linear-gradient(90deg, rgba(138, 60, 255, .3) 0 2px, transparent 2px 48px),
+    linear-gradient(90deg, #0a0518, #150a30 50%, #0a0518);
+}
+.ceil::before {
+  /* 霓虹燈管 */
+  content: ""; position: absolute; left: 30%; width: 40%; top: 42%; height: 16%;
+  background: var(--cyan);
+  box-shadow: 0 0 0 3px #07040f, 0 0 26px 10px rgba(25, 240, 255, .75);
+}
+.ceil:nth-child(8n+4)::before { background: var(--magenta); box-shadow: 0 0 0 3px #07040f, 0 0 26px 10px rgba(255, 43, 214, .75); }
+
+/* 盡頭的牆與門洞（門洞透明 → 看見星空） */
+.back { overflow: hidden; }
+.door {
+  position: absolute;
+  box-shadow:
+    inset 0 0 0 8px var(--cyan),
+    inset 0 0 0 14px #07040f,
+    inset 0 0 0 18px var(--magenta),
+    inset 0 0 60px 26px rgba(255, 43, 214, .7),
+    0 0 40px 12px rgba(25, 240, 255, .6),
+    0 0 0 300vmax #0d0722;
+}
+.door::before, .door::after {
+  /* 門框上的像素燈 */
+  content: ""; position: absolute; top: -22px; width: 14px; height: 14px; background: var(--yellow);
+  box-shadow: 0 0 12px var(--yellow);
+}
+.door::before { left: 18%; }
+.door::after { right: 18%; }
+.door-label {
+  position: absolute; inset: 0;
+  display: grid; place-content: center; text-align: center; gap: 4px;
+  opacity: 0; visibility: hidden;
+}
+.door-label small { font: 9px/1 var(--font-px); color: var(--yellow); }
+.door-label b { font-size: 34px; font-weight: 400; line-height: 1.15; color: #fff; text-shadow: 3px 0 var(--magenta), -3px 0 var(--cyan); }
+.door-label span { font-size: 13px; color: var(--cyan); }
+
+/* 走廊上的畫框（圖片 / 留言） */
+.wf { padding: 0; border: 0; background: none; cursor: pointer; }
+.wf-swing { display: block; width: 100%; height: 100%; transform-origin: 50% 0; }
+.wf-card {
+  --c: var(--cyan);
+  position: relative; display: block; width: 100%; height: 100%;
+  background: #07040f;
+  box-shadow:
+    0 -6px 0 0 var(--c), 0 6px 0 0 var(--c), -6px 0 0 0 var(--c), 6px 0 0 0 var(--c),
+    0 0 26px 4px rgba(25, 240, 255, .35);
+  overflow: hidden; text-align: left;
+}
+.wf:nth-of-type(3n) .wf-card { --c: var(--magenta); box-shadow: 0 -6px 0 0 var(--c), 0 6px 0 0 var(--c), -6px 0 0 0 var(--c), 6px 0 0 0 var(--c), 0 0 26px 4px rgba(255, 43, 214, .35); }
+.wf-card img { width: 100%; height: 100%; object-fit: cover; }
+.wf-card img.pixel { image-rendering: pixelated; }
+.wf-card .note {
+  position: absolute; inset: 0; padding: 12% 10%;
+  background: repeating-linear-gradient(0deg, rgba(25, 240, 255, .06) 0 2px, transparent 2px 4px), #0b0620;
+  color: var(--cyan); text-shadow: 0 0 8px rgba(25, 240, 255, .6);
+  font-size: var(--note-size, 16px); line-height: 1.5;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.wf-card .note::before { content: "> "; color: var(--magenta); }
+.wf-card.n1 .note { color: var(--magenta); text-shadow: 0 0 8px rgba(255, 43, 214, .6); }
+.wf-card.n1 .note::before { color: var(--cyan); }
+.wf-card.n2 .note { color: var(--yellow); text-shadow: 0 0 8px rgba(247, 255, 60, .5); }
+.wf-card .who {
+  position: absolute; left: 0; bottom: 0;
+  font-size: 11px; padding: 2px 8px;
+  background: var(--c); color: #07040f;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.wf.empty .wf-card {
+  background: rgba(7, 4, 15, .7);
+  box-shadow: 0 -6px 0 0 var(--purple), 0 6px 0 0 var(--purple), -6px 0 0 0 var(--purple), 6px 0 0 0 var(--purple);
+  display: grid; place-content: center; text-align: center; color: var(--ink-soft);
+  font-size: 13px;
+}
+.wf.pop .wf-swing { animation: wfPop .8s steps(8); }
+@keyframes wfPop {
+  0% { transform: scale(.2); opacity: 0; filter: hue-rotate(90deg); }
+  50% { opacity: 1; }
+}
+
+/* 2D 疊加層：門的光、標題、提示、進度 */
+.door-light {
+  position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background: radial-gradient(40% 46% at 50% 56%, rgba(255, 43, 214, .45), rgba(25, 240, 255, .12) 50%, transparent 72%);
+}
+.hero {
+  position: absolute; left: 50%; top: 44%;
+  transform: translate(-50%, -50%);
+  width: min(780px, 92vw); text-align: center; pointer-events: none;
+}
+.boot { margin: 0 0 10px; font: 20px/1.2 var(--font-num); color: var(--green); text-shadow: 0 0 8px rgba(60, 255, 158, .7); }
+.caret { display: inline-block; width: 10px; height: 18px; margin-left: 4px; vertical-align: -3px; background: var(--green); animation: blink 1s steps(2) infinite; }
+.title {
+  position: relative; margin: 0; font-weight: 400; letter-spacing: .1em;
+  font-size: clamp(54px, 12vw, 128px); line-height: 1.05;
+  color: #fff;
+  text-shadow: 4px 0 var(--magenta), -4px 0 var(--cyan), 0 0 30px rgba(255, 43, 214, .7);
+}
+/* 故障（glitch）效果：兩層錯位的切片 */
+.title::before, .title::after {
+  content: attr(data-text); position: absolute; inset: 0;
+  overflow: hidden; pointer-events: none;
+}
+.title::before { color: var(--cyan); clip-path: inset(18% 0 62% 0); transform: translateX(-6px); animation: glitch 2.6s steps(1) infinite; text-shadow: none; }
+.title::after { color: var(--magenta); clip-path: inset(64% 0 12% 0); transform: translateX(6px); animation: glitch 3.1s steps(1) infinite reverse; text-shadow: none; }
+@keyframes glitch {
+  0%, 86%, 100% { opacity: 0; }
+  88% { opacity: 1; clip-path: inset(20% 0 60% 0); }
+  92% { opacity: 1; clip-path: inset(50% 0 30% 0); transform: translateX(8px); }
+  96% { opacity: 1; clip-path: inset(70% 0 8% 0); transform: translateX(-8px); }
+}
+.lead {
+  --c: var(--magenta);
+  display: inline-block; margin: 22px 0 0; padding: 12px 20px;
+  font-size: clamp(15px, 2.2vw, 18px); line-height: 1.7;
+  background: rgba(7, 4, 15, .85);
+  box-shadow: 0 -4px 0 0 var(--c), 0 4px 0 0 var(--c), -4px 0 0 0 var(--c), 4px 0 0 0 var(--c), 10px 10px 0 0 rgba(25, 240, 255, .35);
+}
+.scroll-hint {
+  position: absolute; left: 50%; bottom: 7svh; transform: translateX(-50%);
+  display: grid; justify-items: center; gap: 10px;
+  font: 10px/1 var(--font-px); color: var(--cyan); text-shadow: 0 0 8px var(--cyan);
+}
+.scroll-hint i {
+  width: 16px; height: 16px; border-right: 4px solid var(--cyan); border-bottom: 4px solid var(--cyan);
+  transform: rotate(45deg); animation: hop 1s steps(3) infinite;
+}
+@keyframes hop { 50% { transform: translateY(6px) rotate(45deg); } }
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(7, 4, 15, .8); }
+.progress i {
+  display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0);
+  background: repeating-linear-gradient(90deg, var(--magenta) 0 12px, transparent 12px 16px);
+}
+
+@media (max-width: 600px) {
+  .title { text-shadow: 3px 0 var(--magenta), -3px 0 var(--cyan), 0 0 20px rgba(255, 43, 214, .7); }
+  .boot { font-size: 16px; }
+  .wf-card .who { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint i, .wf.pop .wf-swing, .title::before, .title::after, .caret { animation: none; }
+}

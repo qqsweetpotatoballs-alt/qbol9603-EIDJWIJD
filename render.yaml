@@ -1,0 +1,17 @@
+# Render Blueprint（選用）：在 Render 選 New → Blueprint 可以自動照這份設定建立網站
+# 也可以不用這個檔案，照 README 手動建立 Web Service
+services:
+  - type: web
+    name: photoshare
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true     # 由 Render 自動產生隨機值
+      - key: MONGODB_URI
+        sync: false             # 建立時由你在 Render 畫面上填入，不寫在檔案裡
