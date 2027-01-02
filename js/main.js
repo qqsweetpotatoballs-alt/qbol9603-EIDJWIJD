@@ -20,6 +20,7 @@
     QC.corridor.update(info);
     QC.calendar.update(info);
     QC.timeline.update(info);
+    QC.emoji.update();
     if (info.source === 'remote') {
       const n = info.newIds.size;
       QC.ui.toast(n ? '其他裝置新增了 ' + n + ' 筆事項' : '其他裝置更新了月曆', { tag: 'NEW!' });
@@ -31,6 +32,7 @@
   QC.corridor.init();
   QC.calendar.init();
   QC.timeline.init();
+  QC.emoji.init();
   QC.ui.initTabs();
   QC.ui.initReveal();
   QC.ui.initBackup();

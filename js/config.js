@@ -31,6 +31,9 @@ QC.config = {
   // 這台裝置的本機快取（沿用舊版的 key，舊資料可以直接讀到）
   localCacheKey: 'standaloneCalendarData_v1',
 
+  // 右側 emoji 欄的手動調整（本機快取的 key；雲端存在同一份文件的 emojiBar 欄位）
+  emojiCacheKey: 'qcEmojiBar_v1',
+
   // 編輯後多久寫回雲端（毫秒）
   pushDelay: 500,
 

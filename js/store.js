@@ -20,10 +20,17 @@
   let firstSnap = true;
   let lastJson = '';
 
+  // emoji 欄的手動調整：added = 手動新增，hidden = 移除的
+  let emojiPrefs = { added: [], hidden: [] };
+  let emojiDirty = false;      // 有調整還沒寫上雲端
+  let emojiBlocked = false;    // 雲端拒絕寫入時，這次就只留在本機
+  let docExists = false;
+
   let canEdit = true;          // 唯讀帳號登入後由 auth.js 設成 false
 
   const changeFns = [];
   const statusFns = [];
+  const emojiFns = [];
 
   function emit(info) { changeFns.forEach(fn => { try { fn(info); } catch (e) { console.error(e); } }); }
   function status(state, text) { statusFns.forEach(fn => fn(state, text)); }
@@ -63,6 +70,39 @@
     return added;
   }
 
+  // ---------- emoji 欄設定 ----------
+  function cleanPrefs(p) {
+    const arr = x => (Array.isArray(x) ? x.filter(s => typeof s === 'string' && s) : []);
+    return { added: arr(p && p.added), hidden: arr(p && p.hidden) };
+  }
+  function applyPrefs(p) {
+    emojiPrefs = cleanPrefs(p);
+    if (mode !== 'demo') {
+      try { localStorage.setItem(cfg.emojiCacheKey, JSON.stringify(emojiPrefs)); } catch (e) { /* 略過 */ }
+    }
+    emojiFns.forEach(fn => fn());
+  }
+  // 只寫 emojiBar 這個欄位，不碰月曆資料（payload / updatedAt）
+  async function pushPrefs() {
+    if (!docRef || !docExists || !canEdit || emojiBlocked) return;
+    const json = JSON.stringify(emojiPrefs);
+    try {
+      await docRef.set({ emojiBar: json }, { merge: true });
+      if (JSON.stringify(emojiPrefs) === json) emojiDirty = false;
+    } catch (e) {
+      console.warn('[store] emojiBar', e);
+      emojiBlocked = true;
+      QC.ui.toast('emoji 欄沒有同步到雲端，已保留在這台裝置', { tag: 'ERR', err: true, ms: 4000 });
+    }
+  }
+  function receivePrefs(snap) {
+    docExists = true;
+    if (emojiDirty) { pushPrefs(); return; }
+    const raw = snap.get('emojiBar');
+    if (typeof raw !== 'string' || raw === JSON.stringify(emojiPrefs)) return;
+    try { applyPrefs(JSON.parse(raw)); } catch (e) { /* 格式不對就沿用本機 */ }
+  }
+
   // ---------- 即時同步（Firestore） ----------
   function canUseFirebase() {
     return typeof window.firebase !== 'undefined' && firebase.apps && firebase.firestore;
@@ -83,6 +123,7 @@
         firstSnap = false;
         return;
       }
+      receivePrefs(snap);
       let incoming = {};
       try { incoming = clean(JSON.parse(snap.get('payload') || '{}')); } catch (e) { incoming = {}; }
       const json = JSON.stringify(incoming);
@@ -154,6 +195,7 @@
         status('local', '示範模式');
       } else {
         data = clean(loadCache());
+        try { emojiPrefs = cleanPrefs(JSON.parse(localStorage.getItem(cfg.emojiCacheKey) || '{}')); } catch (e) { /* 用空的 */ }
         status(canUseFirebase() ? 'connecting' : 'local', canUseFirebase() ? '連線中…' : '本機模式');
       }
       lastJson = JSON.stringify(data);
@@ -179,6 +221,16 @@
       if (!db) { status('local', '本機模式'); return; }
       if (dirty && canEdit) { clearTimeout(pushTimer); push(); }
       subscribe();
+    },
+
+    get emojiPrefs() { return emojiPrefs; },
+    onEmojiPrefs(fn) { emojiFns.push(fn); },
+    setEmojiPrefs(p) {
+      if (!canEdit) return;
+      emojiDirty = true;
+      emojiBlocked = false;
+      applyPrefs(p);
+      if (mode !== 'demo') pushPrefs();
     },
 
     day(key) { return data[key] || []; },

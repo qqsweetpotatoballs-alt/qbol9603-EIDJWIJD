@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/corridor.css">
 <link rel="stylesheet" href="css/calendar.css">
 <link rel="stylesheet" href="css/timeline.css">
+<link rel="stylesheet" href="css/emoji.css">
 </head>
 <body>
 
@@ -212,6 +213,27 @@
   </div>
 </div>
 
+<!-- ===== 右側隱藏式 emoji 複製欄 EMOJI.EXE ===== -->
+<aside class="emo" id="emo" aria-label="emoji 複製欄">
+  <button class="emo-tab" id="emoTab" type="button" aria-expanded="false" aria-controls="emoWin" aria-label="打開 emoji 欄">EMOJI</button>
+  <div class="win emo-win" id="emoWin">
+    <div class="win-bar">
+      <span class="win-name">EMOJI.EXE</span>
+      <button class="win-close" id="emoClose" type="button" aria-label="收起 emoji 欄">×</button>
+    </div>
+    <div class="emo-head">
+      <span class="emo-hint" id="emoHint">點一下複製</span>
+      <button class="px-btn px-btn--sm emo-del" id="emoDel" type="button" aria-pressed="false">刪除</button>
+    </div>
+    <div class="emo-grid" id="emoGrid"></div>
+    <form class="cmd emo-add" id="emoForm">
+      <span class="cmd-prompt">&gt;</span>
+      <input id="emoInput" type="text" placeholder="新 emoji" aria-label="要加入的 emoji" autocomplete="off" enterkeyhint="done">
+      <button class="px-btn px-btn--primary px-btn--sm" type="submit">加入</button>
+    </form>
+  </div>
+</aside>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- 函式庫 -->
@@ -231,6 +253,7 @@
 <script src="js/corridor.js"></script>
 <script src="js/calendar.js"></script>
 <script src="js/timeline.js"></script>
+<script src="js/emoji.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
